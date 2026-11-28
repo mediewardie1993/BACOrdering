@@ -1,8 +1,11 @@
 {
-  "name": "cafe-ordering-app",
-  "version": "0.1.0",
+  "name": "begin-again-cafe",
+  "version": "0.2.0",
   "private": true,
-  "description": "Browser-based restaurant and cafe ordering app prototype",
+  "description": "Begin Again Cafe ordering app with a local (in-cafe) backend",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "node server.js"
   }
