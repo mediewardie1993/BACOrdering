@@ -6,6 +6,7 @@ const http = require("http");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+process.title = "BAC Cafe Server";
 const { openDatabase } = require("./lib/db");
 const { createLoyalty, LoyaltyError } = require("./lib/loyalty");
 

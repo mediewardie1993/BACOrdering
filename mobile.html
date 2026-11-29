@@ -5,11 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Begin Again Cafe Mobile</title>
     <link rel="stylesheet" href="./mobile.css" />
+    <style>
+      /* Points now live on the NFC card at the counter – hide the old online account/loyalty UI. */
+      #account-status, #account-action, #member-strip,
+      #quick-tab-loyalty, #quick-tab-redeem, #quick-panel-loyalty, #quick-panel-redeem { display: none !important; }
+    </style>
   </head>
   <body>
     <div class="mobile-shell">
       <section class="account-bar">
-        <p id="account-status" class="account-status">Logged in as guest</p>
+        <p class="account-status">💳 Earn points: show your BAC card at the counter when you pay.</p>
+        <p id="account-status" class="account-status" hidden>Logged in as guest</p>
         <button id="account-action" class="account-button" type="button">Sign up</button>
       </section>
       <section id="member-strip" class="member-strip hidden" aria-live="polite">
@@ -51,7 +57,7 @@
 
       <section class="quick-actions card">
         <button id="quick-drawer-toggle" class="quick-drawer-toggle" type="button" aria-expanded="false" aria-controls="quick-drawer-body">
-          <span>Rewards, reorder, and favorites</span>
+          <span>Reorder and favorites</span>
           <strong id="quick-drawer-label">Open</strong>
         </button>
 
@@ -318,6 +324,7 @@
 
     <script src="./local-sync.js"></script>
     <script src="./mobile.js"></script>
+    <script>document.getElementById("quick-tab-last-order")?.click();</script>
   </body>
 </html>
 

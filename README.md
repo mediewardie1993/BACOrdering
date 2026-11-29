@@ -1,24 +1,20 @@
-# Begin Again Cafe – Ordering App (local)
+# Begin Again Cafe – ordering + NFC points (runs on one PC)
 
-Everything runs on one Windows PC in the cafe. No internet or cloud service needed.
+Everything runs on one Windows PC in the cafe. No internet or cloud.
 
-- `mobile.html` – customer ordering page (phones on the cafe Wi-Fi, or the APK)
-- `staff.html` – staff order board
-- `server.js` – local server + database (`data/bac.db`, created automatically)
+| Screen | URL | Who |
+|---|---|---|
+| Home (links + phone app downloads) | `/` | anyone |
+| Ordering | `/mobile.html` | customers on cafe Wi-Fi |
+| Staff board (orders, Mark Paid) | `/staff.html` | staff |
+| Points (tap card, add/redeem, write test cards) | `/points.html` | staff (BAC Points app) |
+| Points admin (rules, rewards, customers, backups) | `/admin.html` | owner (BAC Admin app, PIN) |
 
-## Run
+- `server.js`, `lib/` – local server + SQLite (`node:sqlite`, Node 22.13+). Data in `data/bac.db`
+  (installed: `C:\ProgramData\BAC Cafe\data`). Daily backups in `backups/`.
+- `android/` – BAC Points / BAC Admin apps (`./gradlew assembleRelease`). Built APKs in `downloads/`.
+- `installer/` – Windows installer (`installer/build.sh`, needs NSIS) with Node.js bundled.
 
-1. Install **Node.js 22.13 or newer** (LTS from https://nodejs.org).
-2. Double-click **`Start BAC Server.bat`** (or run `npm start`).
-3. The window prints the addresses to use, for example:
-   - On the PC: `http://localhost:3000/staff.html`
-   - On phones (same Wi-Fi): `http://192.168.1.10:3000/mobile.html`
+See **TESTING-GUIDE.md** to try it with a PC and an Android phone hotspot.
 
-If phones can't connect, allow Node.js through Windows Firewall on **Private** networks
-(Windows usually asks the first time you start the server).
-
-## Data
-
-All orders, menu prices and settings are stored in `data/bac.db`.
-**Back up this file** – copy it while the server is stopped.
-It is never served to phones and is not committed to git.
+Run from source: `npm start`, then open `http://localhost:3000/`.

@@ -34,6 +34,20 @@
           <ul id="search-results" class="list"></ul>
         </div>
 
+        <details class="card hidden" id="writer-card">
+          <summary><b>✍️ Write a test card</b></summary>
+          <div class="stack" style="margin-top:12px">
+            <p class="muted small">Writes a BAC card number onto a blank or rewritable NFC card/sticker (NTAG213/215/216).
+              Cards with a written number are read by that number, so one sticker can be rewritten to test different customers.</p>
+            <div class="row">
+              <input id="write-id" class="grow" maxlength="32" autocomplete="off" />
+              <button id="write-new-id" class="btn" type="button">New number</button>
+            </div>
+            <button id="write-start" class="btn primary block" type="button">Write to card</button>
+            <p id="write-status" class="muted small"></p>
+          </div>
+        </details>
+
         <details class="card">
           <summary class="muted">Type a card ID (USB reader / testing)</summary>
           <form id="manual-form" class="row" style="margin-top:12px">

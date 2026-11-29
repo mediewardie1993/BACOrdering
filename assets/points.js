@@ -375,6 +375,44 @@
     $("tap-hint").textContent = "Tap the card on the BAC Points phone – the customer appears here automatically.";
   }
 
+  // ---------- NFC writer (BAC Points app only) ----------
+  const canWrite = Boolean(window.BACNative?.canWrite && window.BACNative.canWrite());
+  const newCardNumber = () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(4));
+    return "BAC" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  };
+  let writing = false;
+  function stopWriting(message) {
+    writing = false;
+    window.BACNative?.cancelWrite?.();
+    $("write-start").textContent = "Write to card";
+    $("write-status").textContent = message || "";
+  }
+  if (canWrite) {
+    $("writer-card").classList.remove("hidden");
+    $("write-id").value = newCardNumber();
+    $("write-new-id").onclick = () => ($("write-id").value = newCardNumber());
+    $("write-start").onclick = () => {
+      if (writing) return stopWriting("Cancelled.");
+      const id = $("write-id").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
+      if (id.length < 4) return toast("Card number must be at least 4 letters/numbers", "error");
+      if (!window.BACNative.startWrite(id)) return toast("Can't write – is NFC on?", "error");
+      writing = true;
+      $("write-start").textContent = "Cancel";
+      $("write-status").textContent = `Hold the card against the back of the phone to write ${id}…`;
+    };
+  }
+  window.bacOnWriteResult = (ok, detail) => {
+    if (ok) {
+      stopWriting(`✅ Written: ${detail}. Tap the card again to register it.`);
+      toast(`Card written (${detail}). Tap it again to register.`, "ok");
+      $("write-id").value = newCardNumber();
+    } else {
+      stopWriting(`❌ ${detail}`);
+      toast(detail, "error");
+    }
+  };
+
   // Hook for the native app (if it ever calls into the page directly)
   window.bacOnCardTapped = (tap) => handleTap(tap);
 })();
