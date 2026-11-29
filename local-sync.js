@@ -89,6 +89,11 @@
         ? request("PATCH", `/orders/${enc(orderId)}/status`, { status })
         : Promise.resolve({ data: null, error: null }),
 
+    setOrderPaid: (orderId, paid) =>
+      orderId
+        ? request("PATCH", `/orders/${enc(orderId)}/paid`, { paid: paid !== false })
+        : Promise.resolve({ data: null, error: null }),
+
     // Temporary: replaced by the NFC points system later.
     loadAccount: (username) =>
       username

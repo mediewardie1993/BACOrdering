@@ -1,209 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Begin Again Cafe Orders</title>
-    <link rel="stylesheet" href="./style.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2f1e14" />
+    <title>Begin Again Cafe</title>
+    <link rel="stylesheet" href="./assets/bac-ui.css" />
+    <style>
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+      .tile { display: block; text-decoration: none; color: inherit; }
+      .tile .card { height: 100%; margin: 0; transition: transform .15s; }
+      .tile:hover .card { transform: translateY(-3px); }
+      .tile .emoji { font-size: 40px; }
+    </style>
   </head>
   <body>
-    <div class="page-shell">
-      <header class="hero">
-        <div class="hero-copy">
-          <div class="hero-brand">
-            <div class="hero-brand-left">
-              <div class="hero-bac-logo-wrap">
-                <img class="hero-bac-logo" src="./bac%20-%20logo.png" alt="BAC logo" />
-              </div>
-              <p class="hero-brand-name">Begin Again Cafe</p>
-            </div>
-          </div>
-        </div>
-      </header>
+    <header class="topbar">
+      <img src="./bac%20-%20logo.png" alt="" />
+      <h1>Begin Again Cafe</h1>
+      <span class="conn"><span id="conn-dot" class="dot"></span><span id="conn-text"></span></span>
+    </header>
+    <main>
+      <div class="tiles">
+        <a class="tile" href="./mobile.html"><div class="card"><div class="emoji">☕</div><h2>Order</h2><p class="muted">Customer ordering page (phones on the cafe Wi-Fi).</p></div></a>
+        <a class="tile" href="./staff.html"><div class="card"><div class="emoji">🧾</div><h2>Staff board</h2><p class="muted">Incoming orders, status, paid, menu prices.</p></div></a>
+        <a class="tile" href="./points.html"><div class="card"><div class="emoji">💳</div><h2>Points</h2><p class="muted">Tap a card, add points, redeem rewards.</p></div></a>
+        <a class="tile" href="./admin.html"><div class="card"><div class="emoji">🔐</div><h2>Points admin</h2><p class="muted">Owner only: rewards, point rules, customers, backups.</p></div></a>
+      </div>
 
-      <main class="main-layout">
-        <section class="customer-panel">
-          <div class="section-heading">
-            <div>
-              <p class="section-kicker">Customer Ordering</p>
-              <h2>Build an order</h2>
-            </div>
-            <div class="filters">
-              <button id="theme-toggle" class="secondary-button" type="button">Dark Mode</button>
-              <button id="favorites-filter" class="secondary-button" type="button" aria-pressed="false">
-                Favorites Only
-              </button>
-              <label class="search-field">
-                <span class="sr-only">Search menu</span>
-                <input
-                  id="menu-search"
-                  type="search"
-                  placeholder="Search espresso, fizz, matcha..."
-                />
-              </label>
-              <select id="category-filter" aria-label="Filter by category">
-                <option value="all">All categories</option>
-              </select>
-            </div>
-          </div>
+      <div class="card" style="margin-top:16px">
+        <h2>Phone apps</h2>
+        <p class="muted small">Open this page on the Android phone and tap a link to install. (Allow "Install unknown apps" for Chrome when asked.)</p>
+        <ul class="list" id="downloads">
+          <li><div class="grow"><div class="title">BAC Points</div><div class="muted small">Counter phone – reads the NFC cards.</div></div><a class="btn small" href="./downloads/BAC-Points.apk">Download</a></li>
+          <li><div class="grow"><div class="title">BAC Points Admin</div><div class="muted small">Owner phone – rewards and rules.</div></div><a class="btn small" href="./downloads/BAC-Points-Admin.apk">Download</a></li>
+        </ul>
+      </div>
 
-          <section class="quick-actions card">
-            <div class="quick-actions-grid">
-              <article class="quick-card loyalty-card">
-                <p class="section-kicker">Loyalty</p>
-                <h3>Points</h3>
-                <div class="loyalty-stats">
-                  <strong id="loyalty-points">0</strong>
-                  <span id="loyalty-next-reward">Next reward: 5 points</span>
-                </div>
-                <div class="progress-track">
-                  <div id="loyalty-progress-bar" class="progress-fill"></div>
-                </div>
-                <p id="loyalty-progress-text" class="quick-copy">0 / 5 points</p>
-                <div id="loyalty-rewards" class="reward-chip-list"></div>
-              </article>
-
-              <article class="quick-card">
-                <p class="section-kicker">Last Order</p>
-                <h3>Reorder</h3>
-                <div id="last-order-card" class="quick-copy empty-inline">No previous order yet.</div>
-                <button id="reorder-last-order" class="secondary-button" type="button">Reorder Last Order</button>
-              </article>
-
-              <article class="quick-card">
-                <p class="section-kicker">Most Ordered</p>
-                <h3>Top Picks</h3>
-                <div id="most-ordered-list" class="quick-list empty-inline">Your top drinks will appear here.</div>
-              </article>
-
-              <article class="quick-card">
-                <p class="section-kicker">Favorites</p>
-                <h3>Saved Items</h3>
-                <div id="favorites-summary" class="quick-list empty-inline">No favorites saved yet.</div>
-              </article>
-            </div>
-          </section>
-
-          <div id="menu-grid" class="menu-grid"></div>
-        </section>
-
-        <aside class="cart-panel card">
-          <div class="section-heading compact">
-            <div>
-              <p class="section-kicker">Current Cart</p>
-              <h2>Checkout</h2>
-            </div>
-          </div>
-
-          <div id="cart-empty" class="empty-state">
-            Add menu items to start an order.
-          </div>
-
-          <div id="cart-items" class="cart-items"></div>
-
-          <div class="cart-summary">
-            <div class="summary-row">
-              <span>Subtotal</span>
-              <strong id="subtotal-value">0</strong>
-            </div>
-            <div class="summary-row">
-              <span>Service</span>
-              <strong id="service-value">0</strong>
-            </div>
-            <div class="summary-row total">
-              <span>Total</span>
-              <strong id="total-value">0</strong>
-            </div>
-          </div>
-
-          <form id="checkout-form" class="checkout-form">
-            <label>
-              Customer name
-              <input id="customer-name" name="customerName" placeholder="Ava" required />
-            </label>
-            <label>
-              Table or pickup
-              <input id="service-mode" name="serviceMode" placeholder="Table 7 or Pickup" required />
-            </label>
-            <label>
-              Phone
-              <input id="customer-phone" name="customerPhone" placeholder="+65 9000 0000" />
-            </label>
-            <label>
-              Notes
-              <textarea
-                id="order-notes"
-                name="orderNotes"
-                rows="3"
-                placeholder="Birthday candles, allergic to nuts, call on arrival..."
-              ></textarea>
-            </label>
-            <button id="place-order" class="primary-button" type="submit">
-              Place Order
-            </button>
-          </form>
-        </aside>
-      </main>
-
-      <button id="mobile-checkout-button" class="mobile-checkout-button" type="button">
-        <span>Checkout</span>
-        <strong id="mobile-checkout-count">0</strong>
-      </button>
-
-      <section id="success-toast" class="success-toast hidden" aria-live="polite">
-        <div class="success-toast-card">
-          <p class="section-kicker">Order Success</p>
-          <h3 id="success-toast-title">Order placed</h3>
-          <p id="success-toast-body"></p>
-        </div>
-      </section>
-
-    </div>
-
-    <template id="menu-card-template">
-      <article class="menu-card card">
-        <div class="menu-image" aria-hidden="true"></div>
-        <div class="menu-card-top">
-          <span class="menu-badge"></span>
-          <div class="menu-card-actions">
-            <button class="favorite-toggle" type="button" aria-pressed="false" aria-label="Toggle favorite">♡</button>
-            <strong class="menu-price"></strong>
-          </div>
-        </div>
-        <h3 class="menu-title"></h3>
-        <p class="menu-description"></p>
-        <div class="menu-meta"></div>
-        <div class="size-picker-wrap">
-          <div class="size-picker-label">Size</div>
-          <div class="size-picker"></div>
-        </div>
-        <div class="quantity-control">
-          <button class="quantity-button quantity-minus" type="button">-</button>
-          <span class="quantity-value">0</span>
-          <button class="quantity-button quantity-plus" type="button">+</button>
-        </div>
-      </article>
-    </template>
-
-    <template id="cart-item-template">
-      <article class="cart-item">
-        <div>
-          <div class="cart-item-top">
-            <strong class="cart-item-name"></strong>
-            <button class="link-button remove-item" type="button">Remove</button>
-          </div>
-          <p class="cart-item-meta"></p>
-          <p class="cart-item-note"></p>
-          <div class="cart-item-controls">
-            <button class="quantity-button cart-minus" type="button">-</button>
-            <span class="cart-quantity-value">0</span>
-            <button class="quantity-button cart-plus" type="button">+</button>
-          </div>
-        </div>
-        <strong class="cart-item-price"></strong>
-      </article>
-    </template>
-
-    <script src="./app.js"></script>
+      <div class="card">
+        <h2>Connect a phone</h2>
+        <p class="muted small">Phones must be on the same Wi-Fi or hotspot as this PC. Use this address in the apps:</p>
+        <p id="address" style="font-size:1.3rem;font-weight:700"></p>
+      </div>
+    </main>
+    <script src="./assets/bac-api.js"></script>
+    <script>
+      BAC.api("GET", "/health").then((h) => {
+        const list = (h.addresses || []).filter((a) => !a.includes("127.0.0.1"));
+        document.getElementById("address").innerHTML = (list.length ? list : [location.origin]).map((a) => BAC.escapeHtml(a)).join("<br>");
+      }).catch(() => { document.getElementById("address").textContent = location.origin; });
+      BAC.onConnectionChange((on) => {
+        document.getElementById("conn-dot").classList.toggle("on", on);
+        document.getElementById("conn-text").textContent = on ? "Server running" : "Server offline";
+      });
+    </script>
   </body>
 </html>

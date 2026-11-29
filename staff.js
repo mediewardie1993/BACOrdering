@@ -496,7 +496,7 @@ function renderColumn(container, orders) {
     const unavailableItems = getUnavailableItems(order);
     fragment.querySelector(".order-ticket").textContent = order.ticketNumber;
     fragment.querySelector(".order-name").textContent = order.customerName || "Guest";
-    fragment.querySelector(".order-total").textContent = formatPrice(order.total);
+    fragment.querySelector(".order-total").textContent = `${formatPrice(order.total)} · ${order.paid ? "PAID" : "UNPAID"}`;
     fragment.querySelector(".order-meta").textContent = buildMeta(order);
     fragment.querySelector(".order-note").textContent = order.orderNotes ? `Notes: ${order.orderNotes}` : "";
     fragment.querySelector(".order-alert").textContent = unavailableItems.length > 0
@@ -518,7 +518,10 @@ function renderColumn(container, orders) {
     });
 
     const actions = fragment.querySelector(".order-actions");
-    getActions(order, unavailableItems.length > 0).forEach((action) => {
+    const paidAction = order.paid
+      ? { label: "Paid ✓ (undo)", kind: "secondary-button", onClick: () => setOrderPaid(order.id, false) }
+      : { label: "Mark Paid", kind: "primary-button", onClick: () => setOrderPaid(order.id, true) };
+    [paidAction, ...getActions(order, unavailableItems.length > 0)].forEach((action) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = action.kind;
@@ -780,6 +783,20 @@ async function updateStatus(orderId, status) {
   await syncOrderStatus(orderId, status);
 }
 
+async function setOrderPaid(orderId, paid) {
+  if (!window.bacSupabase?.setOrderPaid) {
+    return;
+  }
+  const { error } = await window.bacSupabase.setOrderPaid(orderId, paid);
+  if (error) {
+    window.alert(`Could not update payment: ${error.message}`);
+    return;
+  }
+  state.orders = state.orders.map((entry) => (entry.id === orderId ? { ...entry, paid } : entry));
+  persistStaffOrders();
+  renderOrders();
+}
+
 async function completeOrder(orderId) {
   const order = state.orders.find((entry) => entry.id === orderId);
   if (!order) {
@@ -958,6 +975,7 @@ function normalizeRemoteOrder(order) {
     items: Array.isArray(order.items) ? order.items : [],
     createdAt: order.created_at || new Date().toISOString(),
     status: order.status || "new",
+    paid: Boolean(order.paid),
   };
   const unavailableItems = getUnavailableItems(normalized);
   return unavailableItems.length > 0 && normalized.status === "new"

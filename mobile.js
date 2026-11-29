@@ -1108,7 +1108,7 @@ async function handleCheckout(event) {
   }
 
   const totals = getCartTotals();
-  const orderNumber = `BAC-${String(state.submittedOrders.length + 1).padStart(3, "0")}`;
+  let orderNumber = `BAC-${String(state.submittedOrders.length + 1).padStart(3, "0")}`;
   const estimateMinutes = estimatePreparationTime(state.cart);
   const order = {
     id: crypto.randomUUID(),
@@ -1134,14 +1134,19 @@ async function handleCheckout(event) {
   };
 
   if (window.bacSupabase?.enabled) {
-    const { error } = await window.bacSupabase.createOrder(order);
+    const { data: savedOrder, error } = await window.bacSupabase.createOrder(order);
+    if (savedOrder?.order_number) {
+      // The cafe PC assigns order numbers so two phones never share one.
+      order.orderNumber = savedOrder.order_number;
+      orderNumber = savedOrder.order_number;
+    }
     if (error) {
       console.error("Failed to create remote order", error);
       const detail = [error.message, error.details, error.hint].filter(Boolean).join(" | ");
       window.alert(
         detail
           ? `We could not send your order right now. ${detail}`
-          : "We could not send your order right now. Please check that the Supabase orders table has been created, then try again.",
+          : "We could not send your order right now. Please make sure you are connected to the cafe Wi-Fi, then try again.",
       );
       return;
     }
