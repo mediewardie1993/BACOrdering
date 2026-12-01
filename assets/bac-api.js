@@ -43,7 +43,7 @@
     source = new EventSource(`${base}/api/events`);
     source.onopen = () => statusCallback(true);
     source.onerror = () => statusCallback(false); // EventSource reconnects by itself
-    for (const type of ["tap", "orders", "points", "config"]) {
+    for (const type of ["tap", "orders", "points", "config", "write", "nfc-status"]) {
       source.addEventListener(type, (e) => {
         let data = null;
         try { data = JSON.parse(e.data); } catch {}

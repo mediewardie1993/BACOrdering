@@ -1,6 +1,6 @@
 {
   "name": "begin-again-cafe",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Begin Again Cafe ordering app with a local (in-cafe) backend",
   "engines": {

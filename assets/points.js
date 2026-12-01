@@ -354,13 +354,21 @@
   });
   onServerEvent("orders", () => state.view === "customer" && state.tab === "earn" && loadOrders());
 
-  // NFC source hints
+  // ---------- NFC sources ----------
+  // 1) BAC Points phone app (native NFC), 2) USB reader on the PC (helper posts taps to the server),
+  // 3) "keyboard" USB readers that type the card number, 4) Chrome Web NFC on Android.
+  let pcReaderOnline = false;
+  function updateHint() {
+    if (nfc.native) $("tap-hint").textContent = "Hold the card against the back of this phone.";
+    else if (pcReaderOnline) $("tap-hint").textContent = "Place the card on the USB card reader.";
+    else if (nfc.webNfcAvailable) $("tap-hint").textContent = "Press the button below, then hold the card against the back of the phone.";
+    else $("tap-hint").textContent = "Tap the card on the USB reader or the BAC Points phone – the customer appears here automatically.";
+  }
+
   if (nfc.native) {
-    $("tap-hint").textContent = "Hold the card against the back of this phone.";
     $("native-settings").classList.remove("hidden");
     $("native-settings").onclick = () => window.BACNative.openSettings();
   } else if (nfc.webNfcAvailable) {
-    $("tap-hint").textContent = "Press the button below, then hold the card against the back of the phone.";
     $("webnfc-start").classList.remove("hidden");
     $("webnfc-start").onclick = async () => {
       try {
@@ -371,40 +379,85 @@
         toast(error.message, "error");
       }
     };
-  } else {
-    $("tap-hint").textContent = "Tap the card on the BAC Points phone – the customer appears here automatically.";
   }
 
-  // ---------- NFC writer (BAC Points app only) ----------
-  const canWrite = Boolean(window.BACNative?.canWrite && window.BACNative.canWrite());
+  // Keyboard-style USB readers: fast digits/letters followed by Enter, while no text box is focused.
+  let keyBuffer = "";
+  let keyStarted = 0;
+  let keyLast = 0;
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.ctrlKey || e.altKey || e.metaKey) return;
+    const now = Date.now();
+    if (now - keyLast > 120) {
+      keyBuffer = "";
+      keyStarted = now;
+    }
+    keyLast = now;
+    if (e.key === "Enter") {
+      const typedFast = keyBuffer.length >= 4 && (now - keyStarted) / keyBuffer.length < 60;
+      if (typedFast) {
+        e.preventDefault();
+        lookupUid(keyBuffer);
+      }
+      keyBuffer = "";
+      return;
+    }
+    if (/^[0-9a-zA-Z]$/.test(e.key)) keyBuffer += e.key;
+  });
+
+  // ---------- NFC writer (phone app or USB reader) ----------
+  const canWriteNative = Boolean(window.BACNative?.canWrite && window.BACNative.canWrite());
   const newCardNumber = () => {
     const bytes = crypto.getRandomValues(new Uint8Array(4));
     return "BAC" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   };
   let writing = false;
+  let writingVia = null; // "phone" | "pc"
   function stopWriting(message) {
+    if (writing && writingVia === "phone") window.BACNative?.cancelWrite?.();
+    if (writing && writingVia === "pc") api("POST", "/nfc/write/cancel").catch(() => {});
     writing = false;
-    window.BACNative?.cancelWrite?.();
+    writingVia = null;
     $("write-start").textContent = "Write to card";
     $("write-status").textContent = message || "";
   }
-  if (canWrite) {
-    $("writer-card").classList.remove("hidden");
-    $("write-id").value = newCardNumber();
-    $("write-new-id").onclick = () => ($("write-id").value = newCardNumber());
-    $("write-start").onclick = () => {
-      if (writing) return stopWriting("Cancelled.");
-      const id = $("write-id").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
-      if (id.length < 4) return toast("Card number must be at least 4 letters/numbers", "error");
-      if (!window.BACNative.startWrite(id)) return toast("Can't write – is NFC on?", "error");
-      writing = true;
-      $("write-start").textContent = "Cancel";
-      $("write-status").textContent = `Hold the card against the back of the phone to write ${id}…`;
-    };
+  function showWriter() {
+    const show = canWriteNative || pcReaderOnline;
+    const box = $("writer-card");
+    if (show && box.classList.contains("hidden")) {
+      box.classList.remove("hidden");
+      if (!$("write-id").value) $("write-id").value = newCardNumber();
+    } else if (!show) {
+      box.classList.add("hidden");
+    }
   }
+  $("write-new-id").onclick = () => ($("write-id").value = newCardNumber());
+  $("write-start").onclick = async () => {
+    if (writing) return stopWriting("Cancelled.");
+    const id = $("write-id").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
+    if (id.length < 4) return toast("Card number must be at least 4 letters/numbers", "error");
+    if (canWriteNative) {
+      if (!window.BACNative.startWrite(id)) return toast("Can't write – is NFC on?", "error");
+      writingVia = "phone";
+      $("write-status").textContent = `Hold the card against the back of the phone to write ${id}…`;
+    } else {
+      try {
+        await api("POST", "/nfc/write", { cardNumber: id });
+      } catch (error) {
+        return toast(error.message, "error");
+      }
+      writingVia = "pc";
+      $("write-status").textContent = `Place the card on the USB reader to write ${id}…`;
+    }
+    writing = true;
+    $("write-start").textContent = "Cancel";
+  };
+
   window.bacOnWriteResult = (ok, detail) => {
+    writing = false; // finished – nothing to cancel
     if (ok) {
-      stopWriting(`✅ Written: ${detail}. Tap the card again to register it.`);
+      stopWriting(`✅ Written: ${detail}. Lift the card off and tap it again to register it.`);
       toast(`Card written (${detail}). Tap it again to register.`, "ok");
       $("write-id").value = newCardNumber();
     } else {
@@ -412,6 +465,27 @@
       toast(detail, "error");
     }
   };
+  onServerEvent("write", (r) => {
+    if (writingVia === "pc" || !canWriteNative) window.bacOnWriteResult(r.ok, r.message);
+  });
+
+  async function refreshNfcStatus() {
+    try {
+      const status = await api("GET", "/nfc/status");
+      pcReaderOnline = status.pcReaderOnline;
+    } catch {
+      pcReaderOnline = false;
+    }
+    updateHint();
+    showWriter();
+  }
+  onServerEvent("nfc-status", (status) => {
+    pcReaderOnline = Boolean(status?.pcReaderOnline);
+    updateHint();
+    showWriter();
+  });
+  refreshNfcStatus();
+  setInterval(refreshNfcStatus, 10000);
 
   // Hook for the native app (if it ever calls into the page directly)
   window.bacOnCardTapped = (tap) => handleTap(tap);

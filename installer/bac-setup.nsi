@@ -75,6 +75,7 @@ FunctionEnd
 !macro StopServerBody
   nsExec::Exec `powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process node -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like '*BAC Cafe Server*' } | Stop-Process -Force"`
   nsExec::Exec 'taskkill /F /T /FI "WINDOWTITLE eq BAC Cafe Server*"'
+  nsExec::Exec 'taskkill /F /T /FI "WINDOWTITLE eq BAC Card Reader*"'
   Sleep 800
 !macroend
 Function StopServer
@@ -94,6 +95,7 @@ Section "Install"
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\app"
   File "BAC Server.cmd"
+  File "nfc-reader.ps1"
   File "bac.ico"
   SetOutPath "$INSTDIR\runtime"
   File "build\runtime\node.exe"
@@ -115,6 +117,7 @@ Section "Install"
   WriteINIStr "$SMPROGRAMS\BAC Cafe\Open BAC (home page).url" "InternetShortcut" "URL" "http://localhost:3000/"
   WriteINIStr "$SMPROGRAMS\BAC Cafe\Open BAC (home page).url" "InternetShortcut" "IconFile" "$INSTDIR\bac.ico"
   WriteINIStr "$SMPROGRAMS\BAC Cafe\Open BAC (home page).url" "InternetShortcut" "IconIndex" "0"
+  CreateShortcut "$SMPROGRAMS\BAC Cafe\BAC Card Reader (restart).lnk" "powershell.exe" '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\nfc-reader.ps1"' "$INSTDIR\bac.ico" 0
   CreateShortcut "$SMPROGRAMS\BAC Cafe\Data and backups folder.lnk" "${DATADIR}\data"
   CreateShortcut "$SMPROGRAMS\BAC Cafe\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\BAC Server.lnk" "$INSTDIR\BAC Server.cmd" "" "$INSTDIR\bac.ico" 0 SW_SHOWMINIMIZED
@@ -149,6 +152,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\runtime"
   Delete "$INSTDIR\BAC Server.cmd"
+  Delete "$INSTDIR\nfc-reader.ps1"
   Delete "$INSTDIR\bac.ico"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

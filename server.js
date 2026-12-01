@@ -98,6 +98,26 @@ const stmt = {
 const eventClients = new Set();
 let lastTap = null;
 
+// USB NFC reader on this PC (reported by installer/nfc-reader.ps1) and a pending "write a card" job.
+let pcReader = null;
+let writeJob = null;
+const WRITE_JOB_TTL = 60 * 1000;
+
+function activeWriteJob() {
+  if (writeJob && Date.now() - writeJob.createdAt > WRITE_JOB_TTL) writeJob = null;
+  return writeJob;
+}
+
+function nfcStatus() {
+  const online = Boolean(pcReader && Date.now() - pcReader.lastSeen < 10000);
+  return {
+    pcReaderOnline: online && pcReader.readers.length > 0,
+    helperRunning: online,
+    readers: online ? pcReader.readers : [],
+    writeJob: activeWriteJob(),
+  };
+}
+
 function broadcast(type, data) {
   const message = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const client of eventClients) client.write(message);
@@ -240,6 +260,42 @@ async function handleApi(request, response, url) {
   }
   if (resource === "nfc" && id === "last" && method === "GET") {
     return lastTap;
+  }
+  // USB reader helper (installer/nfc-reader.ps1) reports in every few seconds and picks up write jobs.
+  if (resource === "nfc" && id === "reader-status" && method === "POST") {
+    const body = await readBody(request);
+    const wasOnline = nfcStatus().pcReaderOnline;
+    pcReader = {
+      device: String(body.device || "PC reader").slice(0, 60),
+      readers: Array.isArray(body.readers) ? body.readers.map((r) => String(r).slice(0, 120)).slice(0, 8) : [],
+      lastSeen: Date.now(),
+    };
+    if (nfcStatus().pcReaderOnline !== wasOnline) broadcast("nfc-status", nfcStatus());
+    return { writeJob: activeWriteJob() };
+  }
+  if (resource === "nfc" && id === "status" && method === "GET") {
+    return nfcStatus();
+  }
+  if (resource === "nfc" && id === "write" && !sub && method === "POST") {
+    const body = await readBody(request);
+    const cardNumber = String(body.cardNumber || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+    if (cardNumber.length < 4 || cardNumber.length > 32) throw new HttpError(400, "Card number must be 4-32 letters/numbers");
+    if (!nfcStatus().pcReaderOnline) throw new HttpError(409, "No USB card reader is connected to the PC");
+    writeJob = { id: `w${Date.now()}`, cardNumber, createdAt: Date.now() };
+    broadcast("nfc-status", nfcStatus());
+    return writeJob;
+  }
+  if (resource === "nfc" && id === "write" && sub === "cancel" && method === "POST") {
+    writeJob = null;
+    broadcast("nfc-status", nfcStatus());
+    return { ok: true };
+  }
+  if (resource === "nfc" && id === "write-result" && method === "POST") {
+    const body = await readBody(request);
+    if (writeJob && body.jobId === writeJob.id) writeJob = null;
+    const result = { ok: Boolean(body.ok), message: String(body.message || "").slice(0, 200), cardNumber: String(body.cardNumber || "") };
+    broadcast("write", result);
+    return { ok: true };
   }
 
   // ----- Cards -----
